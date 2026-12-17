@@ -56,7 +56,7 @@ const VIZ={
   return svg(s,noteT(v.note))},
  bars(v){const n=v.y.length,lo=Math.min(0,...v.y),hi=Math.max(...v.y,0);const A=axes([0,n],[lo,hi===lo?1:hi*1.15],{xl:v.xl,yl:v.yl,nox:1,yf:v.fmt==="pct"?(t=>Math.round(t*100)+"%"):null});let s=A.s;const bw=(W-M.l-M.r)/n;
   const f=x=>v.fmt==="pct"?(x*100).toFixed(0)+"%":v.fmt==="int"?Math.round(x):v.fmt==="1"?x.toFixed(1):v.fmt==="2"?x.toFixed(2):v.fmt==="none"?"":Number.isInteger(x)?x:x.toFixed(3);
-  v.y.forEach((y,i)=>{const hl=(v.hl||[]).includes(i),x=M.l+i*bw+bw*.14,w=bw*.72,y0=A.Y(Math.max(0,y)),h=Math.abs(A.Y(y)-A.Y(0));s+=`<rect class="gb" x="${x}" y="${y0}" width="${w}" height="${Math.max(h,y?1:0)}" rx="4" fill="${hl?C.or:y<0?C.rd:C.cy}" opacity="${hl||!v.hl?1:.6}"/>`;
+  v.y.forEach((y,i)=>{const hl=(v.hl||[]).includes(i),x=M.l+i*bw+bw*.14,w=bw*.72,y0=A.Y(Math.max(0,y)),h=Math.abs(A.Y(y)-A.Y(0));const pk=v.pick,ok=pk&&(v.okI||[]).includes(i),bd=pk&&(v.badI||[]).includes(i);s+=`<rect class="gb${pk?" pk":""}" ${pk?`data-bar="${i}"`:""} x="${x}" y="${y0}" width="${w}" height="${Math.max(h,y?1:0)}" rx="4" fill="${ok?C.gr:bd?C.rd:hl?C.or:y<0?C.rd:C.cy}" opacity="${hl||ok||bd||!v.hl?1:.6}"/>`;if(pk)s+=`<rect class="pkh" data-bar="${i}" x="${M.l+i*bw}" y="${M.t}" width="${bw}" height="${H-M.b-M.t}" fill="transparent"/>`;
    if(n<=8&&v.fmt!=="none")s+=`<text class="bv" x="${x+w/2}" y="${y>=0?y0-8:y0+h+18}" text-anchor="middle">${f(y)}</text>`;
    if(n<=12||i%2===0)s+=`<text class="tk" x="${x+w/2}" y="${H-M.b+20}" text-anchor="middle">${esc(v.x[i])}</text>`});
   if(lo<0)s+=`<line x1="${M.l}" x2="${W-M.r}" y1="${A.Y(0)}" y2="${A.Y(0)}" stroke="#fff"/>`;
@@ -176,7 +176,7 @@ function say(l){if(!AU.v||!("speechSynthesis" in window)||!l||l[0]==="sys")retur
 function avHTML(sp,sz=40){const c=CAST[sp];return c.img?`<img class="av" style="width:${sz}px;height:${sz}px" src="${c.img}" alt="">`:`<b class="av ini" style="width:${sz}px;height:${sz}px;background:${c.c}">${c.n[0]}</b>`}
 function members(lv){return["r","a",...Object.keys(JOIN).filter(k=>JOIN[k]<=lv)]}
 function clock(lv,i){const t=(lv*41)%300+i*2+9*60+15;let h=Math.floor(t/60)%24,m=t%60;const ap=h>=12?"PM":"AM";h=h%12||12;return `${h}:${String(m).padStart(2,"0")} ${ap}`}
-function msg(l,lv,i,nw){const[sp,text,,x0]=l,x=typeof l[2]==="object"&&l[2]?l[2]:x0;
+function msg(l,lv,i,nw){const[sp,text]=l,a2=typeof l[2]==="object"&&l[2]?l[2]:null,a3=l[3]||null,x=a2||a3?{def:[...(a2&&a2.def||[]),...(a3&&a3.def||[])],fx:(a2&&a2.fx)||(a3&&a3.fx)}:null;if(x&&!x.def.length)delete x.def;
  if(sp==="sys")return `<div class="sysm${nw?" nw":""}">${esc(text)}</div>`;
  const me=sp==="a",c=CAST[sp];let ex="";
  if(x&&x.def)ex+=`<div class="defs">${x.def.map(([a,b])=>`<div class="df"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div>`;
@@ -186,7 +186,7 @@ const extraOf=l=>(l[2]&&typeof l[2]==="object")?l[2]:l[3];
 function pollHTML(c,lv){const ord=order(4,lv+5),dis=S.ph!=="decide",okI=c.o.findIndex(o=>o[1]);
  return `<div class="m poll-m">${avHTML("m")}<div class="mb poll"><div class="mh"><b style="color:#a77bf3">Meera</b><span>${clock(lv,9)}</span></div><div class="ptag">📊 POLL · ${esc(c.topic)} · ${PTS[0]} POINTS</div><h4>${esc(c.q)}</h4><div class="opts">${ord.map((oi,k)=>{const o=c.o[oi],tr=S.tried.includes(oi)&&lv===S.lv,win=(dis&&oi===okI);return `<button class="po${tr?" wrong":""}${win?" right":""}" data-o="${oi}" ${dis||tr?"disabled":""}><i>${k+1}</i><span>${esc(o[0])}</span></button>`}).join("")}</div></div></div>`}
 function wrongReplies(c,lv){return S.tried.map((oi,i)=>`<div class="m nw">${avHTML(i%2?"k":"m")}<div class="mb bad"><div class="mh"><b style="color:${i%2?"#24bfe0":"#a77bf3"}">${i%2?"Kabir":"Meera"}</b><span>${clock(lv,10+i)}</span></div><p>❌ Not quite. ${esc(c.o[oi][2])}</p></div></div>`).join("")}
-function vizIndex(c){if(S.ph==="story"||S.ph==="decide")return -1;if(S.ph==="learn")return c.vs.length-1;let k=-1;for(let i=0;i<=S.ln&&i<c.s.length;i++)if(typeof c.s[i][2]==="number")k=c.s[i][2];return k}
+function vizIndex(c){if(S.ph==="story"||S.ph==="decide")return -1;if(S.ph==="learn"||S.ph==="act")return c.vs.length-1;let k=-1;for(let i=0;i<=S.ln&&i<c.s.length;i++)if(typeof c.s[i][2]==="number")k=c.s[i][2];return k}
 let VZT="chart";
 function deskHTML(lv,c){const sv=Math.min(solved(),L.length),tot=S.stars.reduce((a,b)=>a+(b||0),0),mem=members(Math.min(lv,L.length-1));
  return `<div class="desk"><div class="dk"><small>Assets under management</small><b>₹${aum(sv)} Cr</b></div><div class="dk"><small>Concepts unlocked</small><b>${sv} / ${L.length}</b></div><div class="dk"><small>Points</small><b>${S.sc}</b></div><div class="dk"><small>Stars</small><b>${tot} ★</b></div></div>
@@ -194,22 +194,51 @@ function deskHTML(lv,c){const sv=Math.min(solved(),L.length),tot=S.stars.reduce(
  <div class="secs">${Object.keys(SECS).map(k=>{const idx=L.map((l,i)=>l.sec===k?i:-1).filter(i=>i>=0),d=idx.filter(i=>i<sv).length;return `<div class="sb"><span style="color:${SECCOL[k]}">${k}</span><div><i style="width:${100*d/idx.length}%;background:${SECCOL[k]}"></i></div><em>${d}/${idx.length}</em></div>`}).join("")}</div></div>`}
 function formulasHTML(){const sv=Math.min(solved(),L.length);if(!sv)return `<p class="empty">Solve your first checkpoint to unlock formulas.</p>`;let h="",last="";for(let i=0;i<sv;i++){const l=L[i];if(l.sec!==last){h+=`<h5 style="color:${SECCOL[l.sec]}">${esc(SECS[l.sec])}</h5>`;last=l.sec}h+=l.f.map(f=>`<div class="fr"><span>${esc(f)}</span><em>${i+1}</em></div>`).join("")}return `<div class="fl">${h}</div>`}
 function panelHTML(c,lv,end){const k=end?-1:vizIndex(c),spec=end?{t:"kpi",items:[["AUM","₹"+aum(L.length)+" Cr","#3ccf6e"],["Concepts","37 / 37","#24bfe0"],["Points",String(S.sc),"#f6a23a"],["Stars",S.stars.reduce((a,b)=>a+(b||0),0)+" ★","#ffd166"]]}:k<0?c.v0:c.vs[k];
- const good=!end&&(S.ph==="solve"||S.ph==="learn"),cap=end?"Summit reached":S.ph==="story"?"The problem":S.ph==="decide"?"Your call: what's the right move?":`Step ${k+1} of ${c.vs.length}`;
- const tabs=[["chart","Live chart"],["desk","Fund desk"],["fx","Formulas"]].map(([t,l])=>`<button class="${VZT===t?"on":""}" data-vz="${t}">${l}</button>`).join("");
- const body=VZT==="desk"?deskHTML(lv,c):VZT==="fx"?formulasHTML():`<div class="chartw" key="${lv}-${k}">${viz(spec)}</div>`;
+ const good=!end&&(S.ph==="solve"||S.ph==="learn"||S.ph==="act"),cap=end?"Summit reached":S.ph==="story"?"The problem":S.ph==="decide"?"Your call: what's the right move?":S.ph==="act"?(S.act&&S.act.done?"Activity complete":"Activity: your turn"):`Step ${k+1} of ${c.vs.length}`;
+ const tabs=[["chart","Chart"],...(!end&&S.ph==="act"?[["act","Activity"]]:[]),["desk","Desk"],["fx","Formulas"],["gl","Glossary"]].map(([t,l])=>`<button class="${VZT===t?"on":""}" data-vz="${t}">${l}</button>`).join("");
+ const body=VZT==="act"&&S.ph==="act"?actHTML(lv):VZT==="gl"?glossHTML(c,end):VZT==="desk"?deskHTML(lv,c):VZT==="fx"?formulasHTML():`<div class="chartw" key="${lv}-${k}">${viz(spec)}</div>`;
  const dots=end?"":c.vs.map((_,i)=>`<i class="${i<=k?"on":""}"></i>`).join("");
- return `<section class="vz"><div class="vz-h"><div><b>${VZT==="chart"?"Live chart":VZT==="desk"?"Summit Capital desk":"Formula sheet"}</b><small>${esc(cap)}</small></div><div class="tabs">${tabs}</div></div><div class="vz-b">${body}</div><div class="vz-f ${end||good?"ok":"bad"}"><i></i><span>${end?"All systems green":esc(good?c.m[1]:c.m[0])}</span><span class="vd">${dots}</span></div></section>`}
+ return `<section class="vz"><div class="vz-h"><div><b>${({chart:"Live chart",act:"🎯 Activity",desk:"Summit Capital desk",fx:"Formula sheet",gl:"Glossary"})[VZT]||"Live chart"}</b><small>${esc(cap)}</small></div><div class="tabs">${tabs}</div></div><div class="vz-b">${body}</div><div class="vz-f ${end||good?"ok":"bad"}"><i></i><span>${end?"All systems green":esc(good?c.m[1]:c.m[0])}</span><span class="vd">${dots}</span></div></section>`}
 function chatHTML(c,end){const lv=end?L.length:S.lv;let h="",i=0;
  const dl=(end||S.ph==="story")?S.ln:c.d.length-1;
  for(let j=0;j<=dl&&j<c.d.length;j++)h+=msg(c.d[j],lv,i++,(end||S.ph==="story")&&j===S.ln);
  if(!end&&S.ph!=="story"){h+=pollHTML(c,lv);h+=wrongReplies(c,lv);
-  if(S.ph==="solve"||S.ph==="learn"){const ok=c.o.find(o=>o[1]);h+=`<div class="m nw">${avHTML("r")}<div class="mb good"><div class="mh"><b style="color:#f6a23a">Riya</b><span>${clock(lv,14)}</span></div><p>✅ Correct: “${esc(ok[0])}”. +${PTS[Math.min(S.tried.length,3)]} points. Let's build it.</p></div></div>`;
-   const sl=S.ph==="learn"?c.s.length-1:S.ln;for(let j=0;j<=sl;j++)h+=msg(c.s[j],lv,20+j,S.ph==="solve"&&j===S.ln)}}
+  if(S.ph==="solve"||S.ph==="learn"||S.ph==="act"){const ok=c.o.find(o=>o[1]);h+=`<div class="m nw">${avHTML("r")}<div class="mb good"><div class="mh"><b style="color:#f6a23a">Riya</b><span>${clock(lv,14)}</span></div><p>✅ Correct: “${esc(ok[0])}”. +${PTS[Math.min(S.tried.length,3)]} points. Let's build it.</p></div></div>`;
+   const sl=S.ph==="solve"?S.ln:c.s.length-1;for(let j=0;j<=sl;j++)h+=msg(c.s[j],lv,20+j,S.ph==="solve"&&j===S.ln);if(S.ph!=="solve")h+=actChat(lv)}}
  const mem=members(Math.min(lv,L.length-1));
- const nextLbl=end?(S.ln<c.d.length-1?"Next message":"See your results"):S.ph==="story"?(S.ln<c.d.length-1?"Next message":"Open the poll"):S.ph==="decide"?"Vote in the poll · keys 1–4":S.ph==="solve"?(S.ln<c.s.length-1?"Next step":"Learn the concept"):"";
+ const nextLbl=end?(S.ln<c.d.length-1?"Next message":"See your results"):S.ph==="story"?(S.ln<c.d.length-1?"Next message":"Open the poll"):S.ph==="decide"?"Vote in the poll · keys 1–4":S.ph==="solve"?(S.ln<c.s.length-1?"Next step":"Start the activity"):S.ph==="act"?(S.act&&S.act.done?"Learn the concept":"Skip the activity"):"";
  return `<section class="tw"><div class="tw-h"><div class="gav">Σ</div><div class="gt"><b>Summit Capital</b><small>${end?"The Summit":`Checkpoint ${S.lv+1} · ${esc(c.t)}`} · ${esc(c.y)} · ${mem.length} members</small></div><div class="mems">${mem.map(k=>avHTML(k,30)).join("")}</div></div>
  <div class="tw-m" id="msgs">${h}</div>
- <div class="tw-i"><span>${S.ph==="decide"&&!end?"Pick an answer in the poll above":"Type a message"}</span>${S.ph==="decide"&&!end?`<em>${esc(nextLbl)}</em>`:`<button class="send" id="nx">${esc(nextLbl)} <kbd>Enter ↵</kbd></button>`}</div></section>`+panelHTML(c,lv,end)}
+ <div class="tw-i"><span>${S.ph==="decide"&&!end?"Pick an answer in the poll above":"Type a message"}</span>${S.ph==="decide"&&!end?`<em>${esc(nextLbl)}</em>`:`<button class="send${S.ph==="act"&&S.act&&!S.act.done?" skip":""}" id="nx">${esc(nextLbl)} ${S.ph==="act"&&S.act&&!S.act.done?"":"<kbd>Enter ↵</kbd>"}</button>`}</div></section>`+panelHTML(c,lv,end)}
+/* =================== activities =================== */
+const ACTPTS=m=>Math.max(5,20-5*m);
+function newAct(){return{mist:0,done:false,sel:[],checked:false,ml:null,md:[],bad:null,tf:{},pr:0,badI:[],pts:0}}
+const ATYPE={multi:"Select all that apply",match:"Match the columns",tf:"50-50 choice",pick:"Click the right column"};
+function finishAct(){const A=S.act;if(A.done)return;A.done=true;A.pts=ACTPTS(A.mist);S.sc+=A.pts;(S.ap||(S.ap=[]))[S.lv]=A.pts;sfx("star");render()}
+function actChat(lv){const a=ACTS[lv],A=S.act||{};let h=`<div class="m nw">${avHTML("m")}<div class="mb act-m"><div class="mh"><b style="color:#a77bf3">Meera</b><span>${clock(lv,30)}</span></div><div class="ptag">🎯 ACTIVITY · ${ATYPE[a.t].toUpperCase()} · UP TO 20 POINTS</div><p>${esc(a.q)}. It's on the right →</p></div></div>`;
+ if(A.done)h+=`<div class="m nw">${avHTML("r")}<div class="mb ${A.skip?"":"good"}"><div class="mh"><b style="color:#f6a23a">Riya</b><span>${clock(lv,32)}</span></div><p>${A.skip?"Skipped for now. You can come back to it next time you climb.":`🎯 Activity done${A.mist?` with ${A.mist} slip${A.mist>1?"s":""}`:", no mistakes"}. +${A.pts} points.`} Now let's learn the concept.</p></div></div>`;
+ return h}
+function actHTML(lv){const a=ACTS[lv],A=S.act;let h=`<div class="act"><div class="act-h"><span class="act-t">${ATYPE[a.t]}</span><span class="act-p">${A.done?(A.skip?"Skipped":`+${A.pts} pts`):`${ACTPTS(A.mist)} pts available`}</span></div><h4>${esc(a.t==="pick"?a.rounds[Math.min(A.pr,a.rounds.length-1)][0]:a.q)}</h4>`;
+ if(a.t==="multi"){const ord=order(a.opts.length,lv+11);h+=`<div class="ms">${ord.map(i=>{const o=a.opts[i],on=A.sel.includes(i),st=A.checked||A.done?(o[1]&&on?" ok":o[1]&&!on?" miss":!o[1]&&on?" no":""):"";return `<button class="msb${on?" on":""}${st}" data-ms="${i}" ${A.checked||A.done?"disabled":""}><i>${on?"✓":""}</i><span>${esc(o[0])}</span></button>`}).join("")}</div>`;
+  if(A.done)h+=`<p class="act-ok">✓ All correct options found.</p>`;else if(A.checked)h+=`<p class="act-no">Not quite: green = correct, amber = missed, red = wrong.${a.hint?" Hint: "+esc(a.hint):""}</p><button class="btn sm" id="aretry">Try again</button>`;else h+=`<button class="btn sm" id="acheck" ${A.sel.length?"":"disabled"}>Check answer</button>`}
+ else if(a.t==="match"){const n=a.pairs.length,ro=order(n,lv+3);h+=`<div class="mt"><div>${a.pairs.map((p,i)=>`<button class="mtb${A.md.includes(i)?" ok":""}${A.ml===i?" sel":""}${A.bad&&A.bad[0]===i?" no":""}" data-ml="${i}" ${A.md.includes(i)||A.done?"disabled":""}>${esc(p[0])}</button>`).join("")}</div><div>${ro.map(i=>`<button class="mtb r${A.md.includes(i)?" ok":""}${A.bad&&A.bad[1]===i?" no":""}" data-mr="${i}" ${A.md.includes(i)||A.done?"disabled":""}>${esc(a.pairs[i][1])}</button>`).join("")}</div></div><p class="act-n">${A.done?"✓ All pairs matched.":A.ml!=null?"Now click its partner on the right.":"Click an item on the left, then its partner on the right."}</p>`}
+ else if(a.t==="tf"){h+=`<div class="tfs">${a.items.map((it,r)=>{const ch=A.tf[r];return `<div class="tfr"><span>${esc(it[0])}</span><div>${[1,2].map(k=>{const ci=k-1,picked=ch&&ch.includes(ci),ok=ci===it[3];return `<button class="tfb${picked?(ok?" ok":" no"):""}${ch&&ch.includes(it[3])&&ok?" ok":""}" data-tf="${r},${ci}" ${ch&&ch.includes(it[3])||A.done||picked?"disabled":""}>${esc(it[k])}</button>`}).join("")}</div></div>`}).join("")}</div>`;if(A.done)h+=`<p class="act-ok">✓ All rows answered.</p>`}
+ else if(a.t==="pick"){const r=a.rounds[Math.min(A.pr,a.rounds.length-1)],okI=a.rounds.slice(0,A.pr).map(x=>x[1]);if(A.done)okI.push(r[1]);h+=`<div class="pkc">${VIZ.bars(Object.assign({},a.chart,{pick:!A.done,okI,badI:A.badI}))}</div><p class="act-n">${A.done?"✓ All rounds done.":`Round ${A.pr+1} of ${a.rounds.length}`}${A.badI.length&&!A.done?" · not that one, try again":""}</p>`}
+ return h+`</div>`}
+function actToggle(i){const A=S.act;if(A.done||A.checked)return;A.sel=A.sel.includes(i)?A.sel.filter(x=>x!==i):[...A.sel,i];sfx("pop");render()}
+function actCheck(){const A=S.act,a=ACTS[S.lv],ok=a.opts.every((o,i)=>!!o[1]===A.sel.includes(i));if(ok)return finishAct();A.mist++;A.checked=true;sfx("bad");render()}
+function actLeft(i){S.act.ml=i;S.act.bad=null;sfx("pop");render()}
+function actRight(j){const A=S.act;if(A.ml==null)return;if(A.ml===j){A.md.push(j);A.ml=null;A.bad=null;sfx("ok");if(A.md.length===ACTS[S.lv].pairs.length)return finishAct()}else{A.bad=[A.ml,j];A.mist++;A.ml=null;sfx("bad")}render()}
+function actTf(r,ci){const A=S.act,it=ACTS[S.lv].items[r];(A.tf[r]||(A.tf[r]=[])).push(ci);if(ci===it[3])sfx("ok");else{A.mist++;sfx("bad")}if(ACTS[S.lv].items.every((x,k)=>A.tf[k]&&A.tf[k].includes(x[3])))return finishAct();render()}
+function actBar(i){const A=S.act;if(!A||A.done||S.ph!=="act")return;const a=ACTS[S.lv],r=a.rounds[A.pr];if(i===r[1]){A.badI=[];A.pr++;sfx("ok");if(A.pr>=a.rounds.length){A.pr=a.rounds.length-1;return finishAct()}}else{if(!A.badI.includes(i)){A.badI.push(i);A.mist++}sfx("bad")}render()}
+/* glossary */
+function glossHTML(c,end){const seen=new Map(),add=l=>{const a=typeof l[2]==="object"&&l[2]?l[2]:null,b=l[3];[a,b].forEach(x=>x&&x.def&&x.def.forEach(([t,d])=>{if(!seen.has(t))seen.set(t,d)}))};
+ const sv=Math.min(solved(),L.length);for(let i=0;i<sv;i++)[...L[i].d,...L[i].s].forEach(add);
+ if(!end&&S.lv<L.length&&S.lv>=sv){const cc=L[S.lv];cc.d.slice(0,S.ph==="story"?S.ln+1:cc.d.length).forEach(add)}
+ const items=[...seen].sort((a,b)=>a[0].localeCompare(b[0]));
+ if(!items.length)return `<p class="empty">Definitions from the chat collect here.</p>`;
+ return `<div class="gl"><input id="gq" type="search" placeholder="Search ${items.length} terms" aria-label="Search the glossary"><div id="gll">${items.map(([t,d])=>`<div class="gi"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div></div>`}
+document.addEventListener("input",e=>{if(e.target.id!=="gq")return;const q=e.target.value.toLowerCase();document.querySelectorAll("#gll .gi").forEach(g=>g.style.display=g.textContent.toLowerCase().includes(q)?"":"none")});
 function labHTML(c,i){if(!c.lab)return"";const st=LABV[i]||(LABV[i]=Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]])));return `<div class="lab"><div class="lab-h">🧪 Try it yourself</div>${c.lab.p.map(([k,l,a,b,s])=>`<label><span>${esc(l)}</span><input type="range" min="${a}" max="${b}" step="${s}" value="${st[k]}" data-k="${k}" data-i="${i}"><output>${st[k]}</output></label>`).join("")}</div>`}
 const LABV={};
 function labChart(c,i){const st=LABV[i]||Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]]));return viz(c.lab.f(st))}
@@ -246,7 +275,8 @@ function next(){if(!$("tc").hidden){hideCard();return}if(S.lv<0)return;
  if(S.lv>=L.length){if(S.ln<END.d.length){S.ln++;sfx("pop");render();if(S.ln<END.d.length)say(END.d[S.ln])}return}
  const c=L[S.lv];
  if(S.ph==="story"){if(S.ln<c.d.length-1){S.ln++;sfx("pop");render();say(c.d[S.ln])}else{S.ph="decide";sfx("whoosh");render()}}
- else if(S.ph==="solve"){if(S.ln<c.s.length-1){S.ln++;sfx("pop");render();say(c.s[S.ln])}else{S.ph="learn";sfx("star");render()}}
+ else if(S.ph==="solve"){if(S.ln<c.s.length-1){S.ln++;sfx("pop");render();say(c.s[S.ln])}else{S.ph="act";S.act=newAct();VZT="act";sfx("whoosh");render()}}
+ else if(S.ph==="act"){if(!S.act||!S.act.done){if(!S.act)S.act=newAct();S.act.done=true;S.act.skip=true;S.act.pts=0;render();return}S.ph="learn";sfx("star");render()}
  else if(S.ph==="learn"){S.lv++;S.ph="story";S.ln=0;S.tried=[];VZT="chart";render();showCard()}}
 function pick(oi){const c=L[S.lv];if(S.ph!=="decide"||S.tried.includes(oi))return;
  if(c.o[oi][1]){const n=Math.min(S.tried.length,3);S.sc+=PTS[n];S.stars[S.lv]=STARS[n];S.ph="solve";S.ln=0;sfx("ok");render();say(c.s[0])}
@@ -264,8 +294,15 @@ function mapHTML(){const sv=solved(),PR=8,P=L.map((l,i)=>{const r=Math.floor(i/P
  return `<h2>Trail map</h2><p class="mp-s">${sv} of ${L.length} checkpoints solved. Click a solved checkpoint to revise it, with its chart and lab.</p><div class="map"><svg viewBox="0 0 1300 500" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="10 9"/></svg>${L.map((l,i)=>`<button class="mpn${i<sv?" d":i===S.lv?" c":""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${SECCOL[l.sec]}" data-rv="${i}" ${i<sv?"":"disabled"} title="${esc(l.topic)}"><b>${i+1}</b><span>${esc(l.t)}</span></button>`).join("")}</div><div class="mleg">${Object.keys(SECS).map(k=>`<span><i style="background:${SECCOL[k]}"></i>${esc(SECS[k].split(": ")[1])}</span>`).join("")}</div>`}
 function revise(i){const c=L[i];openDlg(`<p class="rv-k" style="color:${SECCOL[c.sec]}">Checkpoint ${i+1} · ${esc(SECS[c.sec])}</p><h2>${esc(c.topic)}</h2><div class="lesson dlgl">${lessonBody(c,"r"+i)}</div>`)}
 document.addEventListener("input",e=>{const t=e.target;if(t.type!=="range")return;const i=t.dataset.i,ci=String(i).startsWith("r")?+i.slice(1):+i,c=L[ci];const st=LABV[i]||(LABV[i]=Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]])));st[t.dataset.k]=+t.value;t.nextElementSibling.textContent=t.value;$("labc"+i).innerHTML=labChart(c,i)});
-document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv]");if(!t){if(!$("tc").hidden&&e.target.closest("#tc"))hideCard();return}const id=t.id;
+document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv],[data-bar]");if(!t){if(!$("tc").hidden&&e.target.closest("#tc"))hideCard();return}const id=t.id;
  if(t.dataset.o!=null)return pick(+t.dataset.o);
+ if(t.dataset.bar!=null)return actBar(+t.dataset.bar);
+ if(t.dataset.ms!=null)return actToggle(+t.dataset.ms);
+ if(t.dataset.ml!=null)return actLeft(+t.dataset.ml);
+ if(t.dataset.mr!=null)return actRight(+t.dataset.mr);
+ if(t.dataset.tf!=null){const[a,b]=t.dataset.tf.split(",");return actTf(+a,+b)}
+ if(id==="acheck")return actCheck();
+ if(id==="aretry"){S.act.checked=false;S.act.sel=[];render();return}
  if(t.dataset.vz){VZT=t.dataset.vz;sfx("pop");render();return}
  if(t.dataset.rv!=null)return revise(+t.dataset.rv);
  if(id==="go"){const sv=load();S=sv||fresh();if(S.lv<0)start(0);else{render();if(S.lv<L.length)showCard()}return}
@@ -278,7 +315,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv]
  if(id==="vo"){AU.v=!AU.v;asave();if(!AU.v&&window.speechSynthesis)speechSynthesis.cancel();hudHTML();return}
  if(id==="fs"){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});return}});
 $("tc").addEventListener("click",hideCard);
-document.addEventListener("keydown",e=>{if($("dlg").open||e.target.type==="range")return;if(e.key==="Enter"||e.key===" "||e.key==="ArrowRight"){if(document.activeElement&&document.activeElement.classList.contains("po"))return;e.preventDefault();if(S.lv<0){$("go").click();return}if(S.lv>=L.length&&S.ln>=END.d.length)return;next()}
+document.addEventListener("keydown",e=>{if($("dlg").open||e.target.tagName==="INPUT")return;if(e.key==="Enter"||e.key===" "||e.key==="ArrowRight"){if(document.activeElement&&document.activeElement.classList.contains("po"))return;e.preventDefault();if(S.lv<0){$("go").click();return}if(S.lv>=L.length&&S.ln>=END.d.length)return;if(S.ph==="act"&&S.act&&!S.act.done)return;next()}
  else if(/^[1-4]$/.test(e.key)&&S.ph==="decide"&&S.lv>=0&&S.lv<L.length){const b=document.querySelectorAll(".po")[+e.key-1];if(b&&!b.disabled)b.click()}
  else if(e.key==="m"||e.key==="M")openDlg(mapHTML())});
 function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);document.documentElement.style.setProperty("--s",s)}

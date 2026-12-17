@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quant Explorer: Alpha Trail</title>
-<meta name="claude:search" content="A story game for learning quant finance: a small team starts a quant fund and you solve 37 checkpoints covering statistics, probability, regression, portfolio theory, CAPM and options. Each checkpoint is a team chat with a poll, a live chart that changes step by step, and a lesson with formulas and slider labs. Styled like illustrated trekking slides with dark glass cards.">
+<meta name="claude:search" content="A story game for learning quant finance: a small team starts a quant fund and you solve 37 checkpoints covering statistics, probability, regression, portfolio theory, CAPM and options. Each checkpoint is a team chat with a poll and definition cards, a live chart that changes step by step, an activity (matching, 50-50, select-all, click the chart column), and a lesson with formulas and slider labs. Styled like illustrated trekking slides with dark glass cards.">
 <meta name="description" content="A story game by Satyaki Das: two friends start a quant fund and learn 37 statistics and finance concepts, from mean and median to Black-Scholes.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -80,6 +80,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tw-i>span{flex:1;background:rgba(255,255,255,.05);border-radius:10px;padding:12px 16px;color:#8b9099;font-size:17px}
 .tw-i em{font-style:normal;color:#b49cff;font-weight:700;font-size:17px}
 .send{border:0;background:var(--dot);color:#1a1205;font-family:Lexend;font-weight:600;font-size:19px;border-radius:12px;padding:12px 20px;display:flex;gap:10px;align-items:center}
+.send.skip{background:rgba(255,255,255,.1);color:var(--mu)}
 .send kbd{font-family:inherit;font-size:14px;background:rgba(0,0,0,.15);border-radius:6px;padding:2px 7px}
 .send:hover,.send:focus-visible{filter:brightness(1.08);outline:3px solid #fff;outline-offset:2px}
 /* panel */
@@ -154,6 +155,28 @@ dialog h2{font-family:Lexend;font-size:34px;margin:4px 0 10px}.dclose{display:fl
 .mpn:disabled{cursor:default;opacity:.55}.mpn:not(:disabled):hover b{transform:scale(1.12)}
 .mleg{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:14px;font-weight:700;color:var(--mu)}.mleg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .dlgl{position:static;display:grid;grid-template-columns:1fr 640px;gap:20px}
+
+.btn.sm{font-size:18px;padding:11px 24px;margin-top:12px}.btn:disabled{opacity:.45;cursor:default}
+.act{padding:4px 10px;align-self:stretch}.act-h{display:flex;justify-content:space-between;align-items:center}.act-t{background:rgba(167,123,243,.2);color:#cbb6ff;border-radius:20px;padding:5px 14px;font-weight:800;font-size:15px}.act-p{color:var(--ye);font-weight:800;font-size:16px}
+.act h4{font-family:Lexend;font-weight:600;font-size:21px;line-height:1.3;margin:14px 0}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:10px}.msb{display:flex;gap:12px;align-items:center;text-align:left;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);border-radius:12px;padding:12px 14px;font-size:17px;line-height:1.3}
+.msb i{flex:none;width:26px;height:26px;border-radius:7px;border:2px solid #b49cff;display:grid;place-items:center;font-style:normal;font-weight:900}.msb.on{border-color:#b49cff;background:rgba(167,123,243,.2)}.msb.on i{background:#a77bf3;color:#fff}
+.msb.ok{border-color:var(--ok);background:rgba(60,207,110,.18)}.msb.miss{border-color:var(--or);background:rgba(246,162,58,.16)}.msb.no{border-color:var(--bad);background:rgba(240,82,79,.18)}
+.msb:not(:disabled):hover,.mtb:not(:disabled):hover,.tfb:not(:disabled):hover{border-color:#b49cff;background:rgba(167,123,243,.16)}
+.mt{display:grid;grid-template-columns:1fr 1fr;gap:16px}.mt>div{display:flex;flex-direction:column;gap:10px}
+.mtb{background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);border-radius:12px;padding:12px 14px;font-size:16.5px;font-weight:700;text-align:left;min-height:58px;line-height:1.3}.mtb.r{background:rgba(36,191,224,.06)}
+.mtb.sel{border-color:var(--ye);background:rgba(255,209,102,.18)}.mtb.ok{border-color:var(--ok);background:rgba(60,207,110,.16);color:#bff3cf}.mtb.no{border-color:var(--bad);animation:shk .4s}
+@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.tfs{display:flex;flex-direction:column;gap:10px}.tfr{display:grid;grid-template-columns:1fr 250px;gap:12px;align-items:center;background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;font-size:16.5px;font-weight:600;line-height:1.3}.tfr>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tfb{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.16);border-radius:10px;padding:9px 6px;font-size:15px;font-weight:800}.tfb.ok{border-color:var(--ok);background:rgba(60,207,110,.22)}.tfb.no{border-color:var(--bad);background:rgba(240,82,79,.2);text-decoration:line-through}.tfb:disabled{cursor:default}
+.pk,.pkh{cursor:pointer}.pkh:hover{fill:rgba(255,255,255,.06)}
+.act-n{color:var(--mu);font-weight:700;font-size:16px;margin:8px 0 0}.act-ok{color:#7ee6a1;font-weight:800;font-size:17px}.act-no{color:#ffb4b2;font-weight:700;font-size:16px;line-height:1.4}
+.act-m{border:1px solid rgba(167,123,243,.4)}
+.gl{align-self:stretch;padding:4px 12px}.gl input{width:100%;font:inherit;font-size:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 14px;color:#fff;margin-bottom:10px}.gl input:focus{outline:2px solid #b49cff}
+.gi{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px;line-height:1.35}.gi b{color:var(--cy);font-family:Lexend;font-weight:600;margin-right:8px}.gi span{color:#ddd}
+.vz-b:has(.gl),.vz-b:has(.act){justify-content:flex-start}
+.tabs button{padding:7px 10px}
+.tabs button[data-vz=act]{color:var(--ye)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -168,6 +191,7 @@ dialog h2{font-family:Lexend;font-size:34px;margin:4px 0 10px}.dclose{display:fl
 <div class="tc" id="tc" hidden><div class="tcb" id="tcb"></div><div class="tcs" id="tcs"></div></div>
 <dialog id="dlg"><div id="dbox"></div></dialog>
 <script src="data.js"></script>
+<script src="acts.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
