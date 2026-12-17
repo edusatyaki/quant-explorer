@@ -269,7 +269,7 @@ function render(){const m=$("main");
  if(S.lv<0){setBg("cliff");m.className="intro";m.innerHTML=introHTML()}
  else if(S.lv>=L.length){setBg("summit");const done=S.ln>=END.d.length;m.className=done?"learn":"chat";m.innerHTML=done?resultsHTML():chatHTML(END,true)}
  else{const c=L[S.lv];setBg(c.bg);m.className=S.ph==="learn"?"learn":"chat";m.innerHTML=S.ph==="learn"?learnHTML(c):chatHTML(c)}
- const ms=$("msgs");if(ms)ms.scrollTop=ms.scrollHeight;$("shade").className="shade "+(S.lv<0?"l":"full");hudHTML();if(S.lv>=0)save()}
+ fitLesson($("main"));const ms=$("msgs");if(ms)ms.scrollTop=ms.scrollHeight;$("shade").className="shade "+(S.lv<0?"l":"full");hudHTML();if(S.lv>=0)save()}
 function cur(){return S.lv>=L.length?END:L[S.lv]}
 function next(){if(!$("tc").hidden){hideCard();return}if(S.lv<0)return;
  if(S.lv>=L.length){if(S.ln<END.d.length){S.ln++;sfx("pop");render();if(S.ln<END.d.length)say(END.d[S.ln])}return}
@@ -285,15 +285,18 @@ function start(lv){S.lv=lv;S.ph="story";S.ln=0;S.tried=[];VZT="chart";render();s
 let tcT;
 function showCard(){const end=S.lv>=L.length,c=cur();$("tcb").style.backgroundImage=`url(img/${c.bg}.jpg)`;
  let p="";for(let i=0;i<L.length;i++)p+=`<i class="${i<S.lv?"d":i===S.lv?"c":""}" style="--c:${SECCOL[L[i].sec]}"></i>`;
- $("tcs").innerHTML=`<small>${end?"FINAL CLIMB":`CHECKPOINT ${String(S.lv+1).padStart(2,"0")} / ${L.length}`}</small>${end?"":`<div class="tsec" style="color:${SECCOL[c.sec]}">${esc(SECS[c.sec])}</div>`}<h2>${esc(c.t)}</h2>${end?"":`<span class="tp">${esc(c.topic)}</span>`}<p>${esc(c.y)} · ${esc(c.w)}</p><div class="prog">${p}</div><p class="tap">Tap or press Enter</p>`;
+ $("tcs").innerHTML=`<div class="tcin"><small>${end?"FINAL CLIMB":`CHECKPOINT ${String(S.lv+1).padStart(2,"0")} / ${L.length}`}</small>${end?"":`<div class="tsec" style="color:${SECCOL[c.sec]}">${esc(SECS[c.sec])}</div>`}<h2>${esc(c.t)}</h2>${end?"":`<span class="tp">${esc(c.topic)}</span>`}<p>${esc(c.y)} · ${esc(c.w)}</p><div class="prog">${p}</div><p class="tap">Tap or press Enter</p></div>`;
  $("tc").hidden=false;sfx("whoosh");clearTimeout(tcT);tcT=setTimeout(hideCard,4800)}
 function hideCard(){if($("tc").hidden)return;$("tc").hidden=true;clearTimeout(tcT);const c=cur();if(S.ln===0&&(S.ph==="story"))say(c.d[0])}
-function openDlg(h){$("dbox").innerHTML=h+`<div class="dclose"><button class="btn g" id="cl">Close</button></div>`;if(!$("dlg").open)$("dlg").showModal()}
+function fitLesson(root){if(!root)return;const l=root.querySelector(".ls-l"),r=root.querySelector(".ls-r");if(!l||!r)return;const over=e=>e.scrollHeight-e.clientHeight>1;
+ let f=20;l.querySelectorAll(".card").forEach(c=>c.style.fontSize="");while(over(l)&&f>14){f-=.5;l.querySelectorAll(".card").forEach(c=>c.style.fontSize=f+"px");l.querySelectorAll(".fxc code").forEach(c=>c.style.fontSize=(f-3)+"px")}
+ let m=350;const sv=()=>r.querySelectorAll(".chc svg.ch").forEach(g=>g.style.maxHeight=m+"px");sv();while(over(r)&&m>220){m-=10;sv()}let nf=18;while(over(r)&&nf>14){nf-=.5;r.querySelectorAll(".note,.lab label").forEach(c=>c.style.fontSize=nf+"px")}}
+function openDlg(h,cls){$("dlg").className=cls||"";$("dbox").innerHTML=h+`<div class="dclose"><button class="btn g" id="cl">Close</button></div>`;if(!$("dlg").open)$("dlg").showModal();fitLesson($("dbox"))}
 function mapHTML(){const sv=solved(),PR=8,P=L.map((l,i)=>{const r=Math.floor(i/PR),c=i%PR;return[r%2?92-c*12:8+c*12,14+r*19]});
  let path=P.map((p,i)=>(i?"L":"M")+p[0]*13+","+p[1]*5).join(" ");
  return `<h2>Trail map</h2><p class="mp-s">${sv} of ${L.length} checkpoints solved. Click a solved checkpoint to revise it, with its chart and lab.</p><div class="map"><svg viewBox="0 0 1300 500" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="10 9"/></svg>${L.map((l,i)=>`<button class="mpn${i<sv?" d":i===S.lv?" c":""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${SECCOL[l.sec]}" data-rv="${i}" ${i<sv?"":"disabled"} title="${esc(l.topic)}"><b>${i+1}</b><span>${esc(l.t)}</span></button>`).join("")}</div><div class="mleg">${Object.keys(SECS).map(k=>`<span><i style="background:${SECCOL[k]}"></i>${esc(SECS[k].split(": ")[1])}</span>`).join("")}</div>`}
-function revise(i){const c=L[i];openDlg(`<p class="rv-k" style="color:${SECCOL[c.sec]}">Checkpoint ${i+1} · ${esc(SECS[c.sec])}</p><h2>${esc(c.topic)}</h2><div class="lesson dlgl">${lessonBody(c,"r"+i)}</div>`)}
-document.addEventListener("input",e=>{const t=e.target;if(t.type!=="range")return;const i=t.dataset.i,ci=String(i).startsWith("r")?+i.slice(1):+i,c=L[ci];const st=LABV[i]||(LABV[i]=Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]])));st[t.dataset.k]=+t.value;t.nextElementSibling.textContent=t.value;$("labc"+i).innerHTML=labChart(c,i)});
+function revise(i){const c=L[i];openDlg(`<p class="rv-k" style="color:${SECCOL[c.sec]}">Checkpoint ${i+1} · ${esc(SECS[c.sec])}</p><h2>${esc(c.topic)}</h2><div class="lesson dlgl">${lessonBody(c,"r"+i)}</div>`,"rv")}
+document.addEventListener("input",e=>{const t=e.target;if(t.type!=="range")return;const i=t.dataset.i,ci=String(i).startsWith("r")?+i.slice(1):+i,c=L[ci];const st=LABV[i]||(LABV[i]=Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]])));st[t.dataset.k]=+t.value;t.nextElementSibling.textContent=t.value;$("labc"+i).innerHTML=labChart(c,i);fitLesson(t.closest("dialog")||$("main"))});
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv],[data-bar]");if(!t){if(!$("tc").hidden&&e.target.closest("#tc"))hideCard();return}const id=t.id;
  if(t.dataset.o!=null)return pick(+t.dataset.o);
  if(t.dataset.bar!=null)return actBar(+t.dataset.bar);
@@ -319,5 +322,5 @@ document.addEventListener("keydown",e=>{if($("dlg").open||e.target.tagName==="IN
  else if(/^[1-4]$/.test(e.key)&&S.ph==="decide"&&S.lv>=0&&S.lv<L.length){const b=document.querySelectorAll(".po")[+e.key-1];if(b&&!b.disabled)b.click()}
  else if(e.key==="m"||e.key==="M")openDlg(mapHTML())});
 function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);document.documentElement.style.setProperty("--s",s)}
-addEventListener("resize",fit);fit();
+addEventListener("resize",fit);fit();document.fonts&&document.fonts.ready.then(()=>{fitLesson($("main"));if($("dlg").open)fitLesson($("dbox"))});
 S=fresh();render();
