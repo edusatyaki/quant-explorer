@@ -7,7 +7,10 @@ let S;
 function fresh(){return{lv:-1,ph:"story",ln:0,tried:[],sc:0,stars:[]}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v.lv==="number")return v}catch(e){}return null}
-function solved(){if(S.lv<0)return 0;if(S.lv>=L.length)return L.length;return S.lv+(S.ph==="solve"||S.ph==="learn"?1:0)}
+let HOME=true;
+const isDone=i=>S.stars[i]!=null;
+const doneIdx=()=>L.map((_,i)=>i).filter(isDone);
+function solved(){return doneIdx().length}
 function order(n,seed){const a=[...Array(n).keys()];let s=seed*7+3;for(let i=n-1;i>0;i--){s=(s*9301+49297)%233280;const j=Math.floor(s/233280*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const stars=n=>`<span class="stars" aria-label="${n} of 3 stars">${"★".repeat(n)}<s>${"★".repeat(3-n)}</s></span>`;
 const aum=lv=>Math.round(2+Math.max(0,lv)**2*0.4);
@@ -188,11 +191,11 @@ function pollHTML(c,lv){const ord=order(4,lv+5),dis=S.ph!=="decide",okI=c.o.find
 function wrongReplies(c,lv){return S.tried.map((oi,i)=>`<div class="m nw">${avHTML(i%2?"k":"m")}<div class="mb bad"><div class="mh"><b style="color:${i%2?"#24bfe0":"#a77bf3"}">${i%2?"Kabir":"Meera"}</b><span>${clock(lv,10+i)}</span></div><p>❌ Not quite. ${esc(c.o[oi][2])}</p></div></div>`).join("")}
 function vizIndex(c){if(S.ph==="story"||S.ph==="decide")return -1;if(S.ph==="learn"||S.ph==="act")return c.vs.length-1;let k=-1;for(let i=0;i<=S.ln&&i<c.s.length;i++)if(typeof c.s[i][2]==="number")k=c.s[i][2];return k}
 let VZT="chart";
-function deskHTML(lv,c){const sv=Math.min(solved(),L.length),tot=S.stars.reduce((a,b)=>a+(b||0),0),mem=members(Math.min(lv,L.length-1));
+function deskHTML(lv,c){const sv=solved(),tot=S.stars.reduce((a,b)=>a+(b||0),0),mem=members(Math.min(lv,L.length-1));
  return `<div class="desk"><div class="dk"><small>Assets under management</small><b>₹${aum(sv)} Cr</b></div><div class="dk"><small>Concepts unlocked</small><b>${sv} / ${L.length}</b></div><div class="dk"><small>Points</small><b>${S.sc}</b></div><div class="dk"><small>Stars</small><b>${tot} ★</b></div></div>
  <div class="team"><small>Team</small>${mem.map(k=>`<div class="tm">${avHTML(k,38)}<span><b>${CAST[k].full}</b><i>${CAST[k].role}</i></span></div>`).join("")}</div>
- <div class="secs">${Object.keys(SECS).map(k=>{const idx=L.map((l,i)=>l.sec===k?i:-1).filter(i=>i>=0),d=idx.filter(i=>i<sv).length;return `<div class="sb"><span style="color:${SECCOL[k]}">${k}</span><div><i style="width:${100*d/idx.length}%;background:${SECCOL[k]}"></i></div><em>${d}/${idx.length}</em></div>`}).join("")}</div></div>`}
-function formulasHTML(){const sv=Math.min(solved(),L.length);if(!sv)return `<p class="empty">Solve your first checkpoint to unlock formulas.</p>`;let h="",last="";for(let i=0;i<sv;i++){const l=L[i];if(l.sec!==last){h+=`<h5 style="color:${SECCOL[l.sec]}">${esc(SECS[l.sec])}</h5>`;last=l.sec}h+=l.f.map(f=>`<div class="fr"><span>${esc(f)}</span><em>${i+1}</em></div>`).join("")}return `<div class="fl">${h}</div>`}
+ <div class="secs">${Object.keys(SECS).map(k=>{const idx=L.map((l,i)=>l.sec===k?i:-1).filter(i=>i>=0),d=idx.filter(isDone).length;return `<div class="sb"><span style="color:${SECCOL[k]}">${k}</span><div><i style="width:${100*d/idx.length}%;background:${SECCOL[k]}"></i></div><em>${d}/${idx.length}</em></div>`}).join("")}</div></div>`}
+function formulasHTML(){const dn=doneIdx();if(!dn.length)return `<p class="empty">Solve your first checkpoint to unlock formulas.</p>`;let h="",last="";for(const i of dn){const l=L[i];if(l.sec!==last){h+=`<h5 style="color:${SECCOL[l.sec]}">${esc(SECS[l.sec])}</h5>`;last=l.sec}h+=l.f.map(f=>`<div class="fr"><span>${esc(f)}</span><em>${i+1}</em></div>`).join("")}return `<div class="fl">${h}</div>`}
 function panelHTML(c,lv,end){const k=end?-1:vizIndex(c),spec=end?{t:"kpi",items:[["AUM","₹"+aum(L.length)+" Cr","#3ccf6e"],["Concepts","37 / 37","#24bfe0"],["Points",String(S.sc),"#f6a23a"],["Stars",S.stars.reduce((a,b)=>a+(b||0),0)+" ★","#ffd166"]]}:k<0?c.v0:c.vs[k];
  const good=!end&&(S.ph==="solve"||S.ph==="learn"||S.ph==="act"),cap=end?"Summit reached":S.ph==="story"?"The problem":S.ph==="decide"?"Your call: what's the right move?":S.ph==="act"?(S.act&&S.act.done?"Activity complete":"Activity: your turn"):`Step ${k+1} of ${c.vs.length}`;
  const tabs=[["chart","Chart"],...(!end&&S.ph==="act"?[["act","Activity"]]:[]),["desk","Desk"],["fx","Formulas"],["gl","Glossary"]].map(([t,l])=>`<button class="${VZT===t?"on":""}" data-vz="${t}">${l}</button>`).join("");
@@ -214,7 +217,7 @@ function chatHTML(c,end){const lv=end?L.length:S.lv;let h="",i=0;
 const ACTPTS=m=>Math.max(5,20-5*m);
 function newAct(){return{mist:0,done:false,sel:[],checked:false,ml:null,md:[],bad:null,tf:{},pr:0,badI:[],pts:0}}
 const ATYPE={multi:"Select all that apply",match:"Match the columns",tf:"50-50 choice",pick:"Click the right column"};
-function finishAct(){const A=S.act;if(A.done)return;A.done=true;A.pts=ACTPTS(A.mist);S.sc+=A.pts;(S.ap||(S.ap=[]))[S.lv]=A.pts;sfx("star");render()}
+function finishAct(){const A=S.act;if(A.done)return;A.done=true;A.pts=ACTPTS(A.mist);S.ap=S.ap||[];if(S.ap[S.lv]==null)S.sc+=A.pts;S.ap[S.lv]=Math.max(S.ap[S.lv]||0,A.pts);sfx("star");render()}
 function actChat(lv){const a=ACTS[lv],A=S.act||{};let h=`<div class="m nw">${avHTML("m")}<div class="mb act-m"><div class="mh"><b style="color:#a77bf3">Meera</b><span>${clock(lv,30)}</span></div><div class="ptag">🎯 ACTIVITY · ${ATYPE[a.t].toUpperCase()} · UP TO 20 POINTS</div><p>${esc(a.q)}. It's on the right →</p></div></div>`;
  if(A.done)h+=`<div class="m nw">${avHTML("r")}<div class="mb ${A.skip?"":"good"}"><div class="mh"><b style="color:#f6a23a">Riya</b><span>${clock(lv,32)}</span></div><p>${A.skip?"Skipped for now. You can come back to it next time you climb.":`🎯 Activity done${A.mist?` with ${A.mist} slip${A.mist>1?"s":""}`:", no mistakes"}. +${A.pts} points.`} Now let's learn the concept.</p></div></div>`;
  return h}
@@ -233,8 +236,8 @@ function actTf(r,ci){const A=S.act,it=ACTS[S.lv].items[r];(A.tf[r]||(A.tf[r]=[])
 function actBar(i){const A=S.act;if(!A||A.done||S.ph!=="act")return;const a=ACTS[S.lv],r=a.rounds[A.pr];if(i===r[1]){A.badI=[];A.pr++;sfx("ok");if(A.pr>=a.rounds.length){A.pr=a.rounds.length-1;return finishAct()}}else{if(!A.badI.includes(i)){A.badI.push(i);A.mist++}sfx("bad")}render()}
 /* glossary */
 function glossHTML(c,end){const seen=new Map(),add=l=>{const a=typeof l[2]==="object"&&l[2]?l[2]:null,b=l[3];[a,b].forEach(x=>x&&x.def&&x.def.forEach(([t,d])=>{if(!seen.has(t))seen.set(t,d)}))};
- const sv=Math.min(solved(),L.length);for(let i=0;i<sv;i++)[...L[i].d,...L[i].s].forEach(add);
- if(!end&&S.lv<L.length&&S.lv>=sv){const cc=L[S.lv];cc.d.slice(0,S.ph==="story"?S.ln+1:cc.d.length).forEach(add)}
+ doneIdx().forEach(i=>[...L[i].d,...L[i].s].forEach(add));
+ if(!end&&S.lv<L.length&&!isDone(S.lv)){const cc=L[S.lv];cc.d.slice(0,S.ph==="story"?S.ln+1:cc.d.length).forEach(add)}
  const items=[...seen].sort((a,b)=>a[0].localeCompare(b[0]));
  if(!items.length)return `<p class="empty">Definitions from the chat collect here.</p>`;
  return `<div class="gl"><input id="gq" type="search" placeholder="Search ${items.length} terms" aria-label="Search the glossary"><div id="gll">${items.map(([t,d])=>`<div class="gi"><b>${esc(t)}</b><span>${esc(d)}</span></div>`).join("")}</div></div>`}
@@ -257,7 +260,7 @@ function resultsHTML(){const tot=S.stars.reduce((a,b)=>a+(b||0),0);
  return `<div class="lhead"><img class="lav" src="img/riya.jpg" alt=""><div><small>Summit Capital · Year 4</small><h1>You reached the summit</h1><p><span class="k">${S.sc} / ${L.length*50} points</span> · ${tot} / ${L.length*3} stars · ${L.length} concepts unlocked</p></div></div>
  <div class="card res">${L.map((l,i)=>`<button class="rs" data-rv="${i}"><span style="color:${SECCOL[l.sec]}">${i+1}</span> ${esc(l.topic)}<br>${stars(S.stars[i]||0)}</button>`).join("")}</div>
  <div class="bar"><button class="btn" id="rs">Climb again</button><button class="btn g" id="mp2">Revise on the trail map</button></div>`}
-function hudHTML(){let h="";if(S.lv>=0){const cp=Math.min(S.lv+1,L.length),c=L[Math.min(S.lv,L.length-1)];h+=`<span class="chip">Checkpoint <em>${cp}/${L.length}</em></span><span class="chip sec" style="--c:${SECCOL[c.sec]}">${S.lv>=L.length?"Summit":esc(c.sec[0]==="S"?"Statistics L"+c.sec[1]:"Finance L"+c.sec[1])}</span><span class="chip">★ <em>${S.sc}</em></span>`}
+function hudHTML(){let h="";if(!HOME&&S.lv>=0){const cp=Math.min(S.lv+1,L.length),c=L[Math.min(S.lv,L.length-1)];h+=`<span class="chip">Checkpoint <em>${cp}/${L.length}</em></span><span class="chip sec" style="--c:${SECCOL[c.sec]}">${S.lv>=L.length?"Summit":esc(c.sec[0]==="S"?"Statistics L"+c.sec[1]:"Finance L"+c.sec[1])}</span><span class="chip">★ <em>${S.sc}</em></span>`}
  const ib=(id,lab,ic,pr)=>`<button class="ib" id="${id}" title="${lab}" aria-label="${lab}"${pr!=null?` aria-pressed="${pr}"`:""}><svg viewBox="0 0 24 24">${ic}</svg></button>`;
  h+=ib("mp","Trail map",'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>')+ib("sf","Sound effects",'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',AU.s)+ib("vo","Read messages aloud",'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',AU.v)+ib("fs","Full screen",'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>');
  $("hud").innerHTML=h}
@@ -266,10 +269,10 @@ function hudHTML(){let h="";if(S.lv>=0){const cp=Math.min(S.lv+1,L.length),c=L[M
 let bgCur="",bgI=0;
 function setBg(n){if(n===bgCur)return;bgCur=n;const d=$("bgs").children;bgI^=1;d[bgI].style.backgroundImage=`url(img/${n}.jpg)`;d[bgI].classList.add("on");d[bgI^1].classList.remove("on")}
 function render(){const m=$("main");
- if(S.lv<0){setBg("cliff");m.className="intro";m.innerHTML=introHTML()}
+ if(HOME||S.lv<0){setBg("cliff");m.className="intro";m.innerHTML=introHTML()}
  else if(S.lv>=L.length){setBg("summit");const done=S.ln>=END.d.length;m.className=done?"learn":"chat";m.innerHTML=done?resultsHTML():chatHTML(END,true)}
  else{const c=L[S.lv];setBg(c.bg);m.className=S.ph==="learn"?"learn":"chat";m.innerHTML=S.ph==="learn"?learnHTML(c):chatHTML(c)}
- fitLesson($("main"));const ms=$("msgs");if(ms)ms.scrollTop=ms.scrollHeight;$("shade").className="shade "+(S.lv<0?"l":"full");hudHTML();if(S.lv>=0)save()}
+ fitLesson($("main"));const ms=$("msgs");if(ms)ms.scrollTop=ms.scrollHeight;$("shade").className="shade "+(HOME||S.lv<0?"l":"full");hudHTML();if(!HOME&&S.lv>=0)save()}
 function cur(){return S.lv>=L.length?END:L[S.lv]}
 function next(){if(!$("tc").hidden){hideCard();return}if(S.lv<0)return;
  if(S.lv>=L.length){if(S.ln<END.d.length){S.ln++;sfx("pop");render();if(S.ln<END.d.length)say(END.d[S.ln])}return}
@@ -279,12 +282,12 @@ function next(){if(!$("tc").hidden){hideCard();return}if(S.lv<0)return;
  else if(S.ph==="act"){if(!S.act||!S.act.done){if(!S.act)S.act=newAct();S.act.done=true;S.act.skip=true;S.act.pts=0;render();return}S.ph="learn";sfx("star");render()}
  else if(S.ph==="learn"){S.lv++;S.ph="story";S.ln=0;S.tried=[];VZT="chart";render();showCard()}}
 function pick(oi){const c=L[S.lv];if(S.ph!=="decide"||S.tried.includes(oi))return;
- if(c.o[oi][1]){const n=Math.min(S.tried.length,3);S.sc+=PTS[n];S.stars[S.lv]=STARS[n];S.ph="solve";S.ln=0;sfx("ok");render();say(c.s[0])}
+ if(c.o[oi][1]){const n=Math.min(S.tried.length,3);if(!isDone(S.lv))S.sc+=PTS[n];S.stars[S.lv]=Math.max(S.stars[S.lv]||0,STARS[n]);S.ph="solve";S.ln=0;sfx("ok");render();say(c.s[0])}
  else{S.tried.push(oi);sfx("bad");render()}}
-function start(lv){S.lv=lv;S.ph="story";S.ln=0;S.tried=[];VZT="chart";render();showCard()}
+function start(lv){HOME=false;S.lv=lv;S.act=null;S.ph="story";S.ln=0;S.tried=[];VZT="chart";render();showCard()}
 let tcT;
 function showCard(){const end=S.lv>=L.length,c=cur();$("tcb").style.backgroundImage=`url(img/${c.bg}.jpg)`;
- let p="";for(let i=0;i<L.length;i++)p+=`<i class="${i<S.lv?"d":i===S.lv?"c":""}" style="--c:${SECCOL[L[i].sec]}"></i>`;
+ let p="";for(let i=0;i<L.length;i++)p+=`<i class="${i===S.lv?"c":isDone(i)?"d":""}" style="--c:${SECCOL[L[i].sec]}"></i>`;
  $("tcs").innerHTML=`<div class="tcin"><small>${end?"FINAL CLIMB":`CHECKPOINT ${String(S.lv+1).padStart(2,"0")} / ${L.length}`}</small>${end?"":`<div class="tsec" style="color:${SECCOL[c.sec]}">${esc(SECS[c.sec])}</div>`}<h2>${esc(c.t)}</h2>${end?"":`<span class="tp">${esc(c.topic)}</span>`}<p>${esc(c.y)} · ${esc(c.w)}</p><div class="prog">${p}</div><p class="tap">Tap or press Enter</p></div>`;
  $("tc").hidden=false;sfx("whoosh");clearTimeout(tcT);tcT=setTimeout(hideCard,4800)}
 function hideCard(){if($("tc").hidden)return;$("tc").hidden=true;clearTimeout(tcT);const c=cur();if(S.ln===0&&(S.ph==="story"))say(c.d[0])}
@@ -294,7 +297,8 @@ function fitLesson(root){if(!root)return;const l=root.querySelector(".ls-l"),r=r
 function openDlg(h,cls){$("dlg").className=cls||"";$("dbox").innerHTML=h+`<div class="dclose"><button class="btn g" id="cl">Close</button></div>`;if(!$("dlg").open)$("dlg").showModal();fitLesson($("dbox"))}
 function mapHTML(){const sv=solved(),PR=8,P=L.map((l,i)=>{const r=Math.floor(i/PR),c=i%PR;return[r%2?92-c*12:8+c*12,14+r*19]});
  let path=P.map((p,i)=>(i?"L":"M")+p[0]*13+","+p[1]*5).join(" ");
- return `<h2>Trail map</h2><p class="mp-s">${sv} of ${L.length} checkpoints solved. Click a solved checkpoint to revise it, with its chart and lab.</p><div class="map"><svg viewBox="0 0 1300 500" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="10 9"/></svg>${L.map((l,i)=>`<button class="mpn${i<sv?" d":i===S.lv?" c":""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${SECCOL[l.sec]}" data-rv="${i}" ${i<sv?"":"disabled"} title="${esc(l.topic)}"><b>${i+1}</b><span>${esc(l.t)}</span></button>`).join("")}</div><div class="mleg">${Object.keys(SECS).map(k=>`<span><i style="background:${SECCOL[k]}"></i>${esc(SECS[k].split(": ")[1])}</span>`).join("")}</div>`}
+ return `<h2>Trail map</h2><p class="mp-s">${sv} of ${L.length} checkpoints solved. Click any checkpoint to play it, in any order. Solved ones can also be revised.</p><div class="map"><svg viewBox="0 0 1300 500" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-dasharray="10 9"/></svg>${L.map((l,i)=>`<button class="mpn${isDone(i)?" d":""}${!HOME&&i===S.lv?" c":""}" style="left:${P[i][0]}%;top:${P[i][1]}%;--c:${SECCOL[l.sec]}" data-mp="${i}" title="${esc(l.topic)}"><b>${i+1}</b><span>${esc(l.t)}</span></button>`).join("")}</div><div class="mleg">${Object.keys(SECS).map(k=>`<span><i style="background:${SECCOL[k]}"></i>${esc(SECS[k].split(": ")[1])}</span>`).join("")}</div>`}
+function mapPick(i){const c=L[i],d=isDone(i);openDlg(`<p class="rv-k" style="color:${SECCOL[c.sec]}">Checkpoint ${i+1} of ${L.length} · ${esc(SECS[c.sec])}</p><h2>${esc(c.t)}</h2><p class="mp-s">${esc(c.topic)}${d?` · ${stars(S.stars[i])}`:" · not solved yet"}</p><div class="mpk"><button class="btn" data-play="${i}">${d?"Play it again":"Play this checkpoint"} ▸</button>${d?`<button class="btn g" data-rv="${i}">Revise the lesson</button>`:""}<button class="btn g" id="mpb">‹ Back to the map</button></div>${!d&&doneIdx().filter(j=>j<i).length<i?`<p class="mp-s">You can jump ahead. Earlier checkpoints stay open on the map whenever you want them.</p>`:""}`,"mk")}
 function revise(i){const c=L[i];openDlg(`<p class="rv-k" style="color:${SECCOL[c.sec]}">Checkpoint ${i+1} · ${esc(SECS[c.sec])}</p><h2>${esc(c.topic)}</h2><div class="lesson dlgl">${lessonBody(c,"r"+i)}</div>`,"rv")}
 document.addEventListener("input",e=>{const t=e.target;if(t.type!=="range")return;const i=t.dataset.i,ci=String(i).startsWith("r")?+i.slice(1):+i,c=L[ci];const st=LABV[i]||(LABV[i]=Object.fromEntries(c.lab.p.map(p=>[p[0],p[5]])));st[t.dataset.k]=+t.value;t.nextElementSibling.textContent=t.value;$("labc"+i).innerHTML=labChart(c,i);fitLesson(t.closest("dialog")||$("main"))});
 document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv],[data-bar]");if(!t){if(!$("tc").hidden&&e.target.closest("#tc"))hideCard();return}const id=t.id;
@@ -308,19 +312,22 @@ document.addEventListener("click",e=>{const t=e.target.closest("button,[data-rv]
  if(id==="aretry"){S.act.checked=false;S.act.sel=[];render();return}
  if(t.dataset.vz){VZT=t.dataset.vz;sfx("pop");render();return}
  if(t.dataset.rv!=null)return revise(+t.dataset.rv);
- if(id==="go"){const sv=load();S=sv||fresh();if(S.lv<0)start(0);else{render();if(S.lv<L.length)showCard()}return}
- if(id==="ns"){S=fresh();save();start(0);return}
+ if(id==="go"){HOME=false;if(S.lv<0)start(0);else{render();if(S.lv<L.length)showCard()}return}
+ if(t.dataset.play!=null){$("dlg").close();return start(+t.dataset.play)}
+ if(t.dataset.mp!=null)return mapPick(+t.dataset.mp);
+ if(id==="ns"){S=fresh();start(0);save();return}
  if(id==="nx"||id==="nc")return next();
  if(id==="rs"){S=fresh();start(0);return}
  if(id==="mp"||id==="mp0"||id==="mp2")return openDlg(mapHTML());
  if(id==="cl")return $("dlg").close();
+ if(id==="mpb")return openDlg(mapHTML());
  if(id==="sf"){AU.s=!AU.s;asave();hudHTML();return}
  if(id==="vo"){AU.v=!AU.v;asave();if(!AU.v&&window.speechSynthesis)speechSynthesis.cancel();hudHTML();return}
  if(id==="fs"){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{});return}});
 $("tc").addEventListener("click",hideCard);
-document.addEventListener("keydown",e=>{if($("dlg").open||e.target.tagName==="INPUT")return;if(e.key==="Enter"||e.key===" "||e.key==="ArrowRight"){if(document.activeElement&&document.activeElement.classList.contains("po"))return;e.preventDefault();if(S.lv<0){$("go").click();return}if(S.lv>=L.length&&S.ln>=END.d.length)return;if(S.ph==="act"&&S.act&&!S.act.done)return;next()}
+document.addEventListener("keydown",e=>{if($("dlg").open||e.target.tagName==="INPUT")return;if(e.key==="Enter"||e.key===" "||e.key==="ArrowRight"){if(document.activeElement&&document.activeElement.classList.contains("po"))return;e.preventDefault();if(HOME||S.lv<0){$("go").click();return}if(S.lv>=L.length&&S.ln>=END.d.length)return;if(S.ph==="act"&&S.act&&!S.act.done)return;next()}
  else if(/^[1-4]$/.test(e.key)&&S.ph==="decide"&&S.lv>=0&&S.lv<L.length){const b=document.querySelectorAll(".po")[+e.key-1];if(b&&!b.disabled)b.click()}
  else if(e.key==="m"||e.key==="M")openDlg(mapHTML())});
 function fit(){const s=Math.min(innerWidth/1600,innerHeight/900);document.documentElement.style.setProperty("--s",s)}
 addEventListener("resize",fit);fit();document.fonts&&document.fonts.ready.then(()=>{fitLesson($("main"));if($("dlg").open)fitLesson($("dbox"))});
-S=fresh();render();
+S=load()||fresh();HOME=true;render();
